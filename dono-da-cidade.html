@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Dono da cidade</title>
+<meta name="claude:search" content="Jogo de estratégia e negócios no navegador, em português, que se passa em São Paulo. A pessoa começa com R$ 100 fictícios, faz bicos, compra casa, abre pastelaria, barbearia ou loja em um mapa isométrico ilustrado e disputa o ranking com rivais simulados em uma temporada de 30 dias. Estilo tycoon, simulador de cidade, banco imobiliário.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff6f1,#1d1230);--ink:light-dark(#2a1638,#fbeef2);--soft:light-dark(#6b5476,#c9b3d1);
+--card:light-dark(#ffffff,#2b1c42);--line:light-dark(#ecd9da,#47335f);
+--sky1:light-dark(#ff9fb0,#2a1650);--sky2:light-dark(#ffd9b8,#8a3f7c);--far:light-dark(#f3a3ab,#5a2f70);--mid:light-dark(#d97f96,#43245f);
+--ground:light-dark(#e9c3b4,#38224f);--road:light-dark(#6a5a72,#251a36);--dirt:light-dark(#c98f6b,#6d4a5c);--win:light-dark(#fff3dc,#ffd873);
+--red:light-dark(#d3202f,#ff5a63);--onred:light-dark(#fff,#2a0710);--good:light-dark(#19704a,#7fe0ae)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:20px}h2{font-size:21px}p{margin:0}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:12px;padding:8px 14px;cursor:pointer;background:var(--line);font-weight:800}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.go{background:var(--red);color:var(--onred)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#app{display:grid;grid-template-columns:minmax(0,1fr)}
+#hud{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:10px 16px;background:var(--card)}
+#hud .num{font-size:25px;font-variant-numeric:tabular-nums}
+#hud small,.s{font-size:14px;color:var(--soft)}
+#clock{margin-left:auto;display:flex;gap:6px}
+#bar{height:5px;background:var(--line)}#bar i{display:block;height:100%;width:0;background:var(--red)}
+#map{position:relative;overflow:hidden;background:var(--sky1)}
+#map svg{display:block;width:100%;height:auto;max-height:calc(100vh - 150px);overflow:visible}
+#news{padding:9px 16px;background:var(--ink);color:var(--bg);font-weight:600;font-size:15px;min-height:62px;display:flex;align-items:center}
+.lot{cursor:pointer;outline:none}.lot:hover .pad,.lot:focus-visible .pad,.lot.on .pad{stroke:var(--ink);stroke-width:4}
+.lab{font:800 21px Figtree,sans-serif;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--card);stroke-width:7px;stroke-linejoin:round;pointer-events:none}
+.pop{font:20px "Bowlby One",sans-serif;fill:var(--good);text-anchor:middle;paint-order:stroke;stroke:var(--card);stroke-width:6px;pointer-events:none;animation:up 1.8s forwards}
+@keyframes up{to{transform:translateY(-34px);opacity:0}}
+#side{padding:12px 16px 32px}
+#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:14px}
+#tabs button{padding:6px 2px;font-size:15px}#tabs [aria-selected=true]{background:var(--ink);color:var(--bg)}
+#panel{display:grid;gap:10px}
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:12px}
+.row>div{flex:1}.row button{flex:none;max-width:46%}
+.row b{display:block}
+.row svg{flex:none;width:58px;height:58px}
+.dot{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800}
+.me{outline:3px solid var(--red)}
+.meter{height:9px;border-radius:9px;background:var(--line);margin-top:5px}.meter i{display:block;height:100%;border-radius:9px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+dialog{border:0;border-radius:22px;padding:22px;width:min(440px,calc(100vw - 32px));max-height:92vh;overflow:auto;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#1d123099}
+dialog h2{font-size:32px;margin-bottom:10px}dialog p,dialog label,dialog ol{margin:0 0 12px}dialog ol{padding-left:22px}
+dialog label{display:block}dialog input{display:block;width:100%;min-height:46px;font-size:16px;margin-top:5px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
+dialog .acts{display:grid;gap:8px}
+@media(min-width:900px){#app{grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto auto 1fr auto;min-height:100vh}#hud,#bar{grid-column:1/-1}#side{grid-column:2;grid-row:3/5;overflow:auto;max-height:calc(100vh - 75px)}#map{display:grid;align-items:end}}
+@media(max-width:480px){#hud{gap:4px 14px}#hud h1{flex:1;font-size:15px}#clock{order:0;margin:0}#hud>div:not(#clock){order:1}#hud::after{content:'';width:100%;order:0}#clock button{padding:8px;min-width:44px}#hud .num{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}.car{display:none}}
+</style></head><body>
+<main id="app">
+<header id="hud"><h1>Dono da cidade: São Paulo</h1>
+<div><div class="num" id="cash"></div><small id="inc"></small></div>
+<div><div class="num" id="en"></div><small>energia</small></div>
+<div><div class="num" id="day"></div><small id="lvl"></small></div>
+<div id="clock"><button id="pause" aria-label="Pausar ou continuar"></button><button id="speed" aria-label="Velocidade"></button></div></header>
+<div id="bar"><i></i></div>
+<div id="map"><svg id="svg" viewBox="-290 -165 580 455" role="group" aria-label="Mapa de São Paulo com 16 lotes"></svg></div>
+<div id="news" aria-live="polite"></div>
+<section id="side"><div id="tabs" role="tablist"></div><div id="panel"></div></section>
+</main>
+<dialog id="dlg"></dialog>
+<script>
+{
+// ---------- Dados e regras ----------
+const DAYS=30, DAY_MS=8000, KEY='dono-da-cidade-v1';
+const HOODS=[
+ {n:'Centro',x:0,y:0,cost:650,d:{food:95,hair:65,wear:115},lab:[0,-127]},
+ {n:'Paulista',x:3,y:0,cost:1400,d:{food:180,hair:120,wear:200},lab:[222,192]},
+ {n:'Itaquera',x:0,y:3,cost:350,d:{food:62,hair:56,wear:44},lab:[-222,192]},
+ {n:'Pinheiros',x:3,y:3,cost:900,d:{food:115,hair:140,wear:105},lab:[0,280]}];
+const TYPES={food:{n:'Pastelaria',c:80,w:'#f2b632'},hair:{n:'Barbearia',c:100,w:'#3fa7b5'},wear:{n:'Loja de roupas',c:150,w:'#ee8fae'}};
+const MULT=[0,1,1.8,2.8], UP=[0,.8,1.4];
+const HOMES=[{n:'Quartinho alugado',c:0,e:5,t:'Aluguel de R$ 10 por dia'},{n:'Kitnet na Liberdade',c:300,e:7,t:'Sem aluguel, 7 de energia'},{n:'Apê na Mooca',c:1200,e:9,t:'9 de energia por dia'},{n:'Cobertura nos Jardins',c:5000,e:12,t:'12 de energia por dia'}];
+const RIVALS=[{n:'Dona Cida',c:'#7b3fc4',k:.92,g:82},{n:'Seu Nakamura',c:'#1c7a52',k:1,g:93},{n:'Bia Faria',c:'#c25a08',k:1,g:99},{n:'Tico Lima',c:'#2456b8',k:.75,g:75}];
+const EVENTS=[
+ {t:'Temporal em São Paulo: roupa vende metade, guarda-chuva vale ouro',rain:1,f:(h,t)=>t=='wear'?.5:1},
+ {t:'Virada Cultural: movimento dobra no Centro',fest:1,f:h=>h==0?2:1},
+ {t:'Show na Paulista: movimento dobra por lá',fest:1,f:h=>h==1?2:1},
+ {t:'Jogo em Itaquera: movimento dobra no bairro',fest:1,f:h=>h==2?2:1},
+ {t:'Pastel viralizou: pastelarias faturam 80% a mais',f:(h,t)=>t=='food'?1.8:1},
+ {t:'Semana da moda: lojas de roupas faturam 80% a mais',f:(h,t)=>t=='wear'?1.8:1},
+ {t:'Greve do metrô: Centro e Itaquera caem 40%',f:h=>h==0||h==2?.6:1},
+ {t:'Temporada de casamentos: barbearias faturam 80% a mais',f:(h,t)=>t=='hair'?1.8:1}];
+const LEVELS=['Recém-chegado','Morador','Comerciante','Empresário','Magnata'];
+const $=i=>document.getElementById(i), R=Math.random, pick=a=>a[R()*a.length|0];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const brl=n=>(n<0?'-':'')+'R$ '+Math.abs(Math.round(n)).toLocaleString('pt-BR');
+let S, tab='work', sel=null, acc=0, trophies=0;
+const fresh=name=>({v:1,name:name||'',on:false,over:false,day:1,energy:5,home:0,flyer:false,ev:null,evEnd:0,nextEv:3,ask:null,lvl:0,speed:1,paused:false,
+ news:'Você chegou à rodoviária do Tietê com R$ 100. Comece com um bico.',
+ P:[{cash:100},...RIVALS.map(()=>({cash:100}))],
+ L:HOODS.flatMap((h,i)=>[0,1,2,3].map(()=>({h:i,o:-1,t:null,lv:0,v:0})))});
+const who=i=>i?RIVALS[i-1]:{n:S.name||'Você',c:'#d3202f'};
+const count=(o,h)=>S.L.filter(l=>l.o==o&&(h==null||l.h==h)).length;
+const boss=(o,h)=>o>=0&&count(o,h)>=3;
+function income(l,t=l.t,lv=l.lv,o=l.o){
+ if(!t)return 0;
+ const same=S.L.filter(k=>k!==l&&k.h==l.h&&k.t==t).length;
+ return Math.round(HOODS[l.h].d[t]*MULT[lv]*.6**same*(boss(o,l.h)?1.25:1)*(S.ev!=null?EVENTS[S.ev].f(l.h,t):1)*(o==0&&S.flyer?1.3:1));
+}
+const daily=o=>S.L.reduce((s,l)=>s+(l.o==o?income(l):0),0)-(o==0&&!S.home?10:0);
+const worth=o=>S.P[o].cash+S.L.reduce((s,l)=>s+(l.o==o?l.v:0),0)+(o?0:HOMES[S.home].c);
+const ranking=()=>S.P.map((p,i)=>({i,w:worth(i)})).sort((a,b)=>b.w-a.w);
+const buyCost=(l,t)=>HOODS[l.h].cost+TYPES[t].c;
+const upCost=l=>Math.round(HOODS[l.h].cost*UP[l.lv]);
+const takeCost=l=>Math.round(l.v*1.7);
+const say=t=>S.news=t;
+function build(l,o,t){const c=buyCost(l,t);if(l.o>=0||S.P[o].cash<c)return false;S.P[o].cash-=c;Object.assign(l,{o,t,lv:1,v:c});return true}
+function upgrade(l){const c=upCost(l);if(l.lv>=3||S.P[l.o].cash<c)return false;S.P[l.o].cash-=c;l.lv++;l.v+=c;return true}
+function rivalTurn(o){
+ const p=S.P[o],r=RIVALS[o-1];p.cash+=r.g;
+ if(R()>r.k)return;
+ let best=null;
+ for(const l of S.L){
+  if(l.o<0)for(const t in TYPES){const c=buyCost(l,t),s=income(l,t,1,o)/c*(.75+R()*.5);if(c<=p.cash&&(!best||s>best.s))best={s,f:()=>{build(l,o,t);say(`${r.n} abriu ${TYPES[t].n.toLowerCase()} em ${HOODS[l.h].n}`)}}}
+  else if(l.o==o&&l.lv<3){const c=upCost(l),s=(income(l,l.t,l.lv+1)-income(l))/c*(.75+R()*.5);if(c<=p.cash&&(!best||s>best.s))best={s,f:()=>upgrade(l)}}
+ }
+ if(best&&best.s*(DAYS-S.day)>.5)best.f();
+}
+function level(){
+ const n=count(0);let v=0;
+ if(S.home)v=1;if(n)v=2;if(n>=3)v=3;if(worth(0)>=15000&&n>=3)v=4;
+ if(v>S.lvl){S.lvl=v;say(`Você subiu de vida: agora é ${LEVELS[v].toLowerCase()}!`)}
+}
+function maybeAsk(){
+ if(S.day%4||S.day>=DAYS)return;
+ const mine=S.L.map((l,i)=>({l,i})).filter(k=>k.l.o==0);
+ if(mine.length&&R()<.6){
+  const k=pick(mine),price=Math.round(k.l.v*(1.3+R()*.4)),o=1+(R()*4|0);
+  if(S.P[o].cash>=price){S.ask={k:'offer',i:k.i,o,p:price};return}
+ }
+ S.ask={k:pick(['loan','fair','fix']),o:0,p:Math.round(Math.max(40,S.P[0].cash*.25))};
+}
+const ASK={
+ offer:a=>({h:'Proposta na mesa',p:`${who(a.o).n} oferece ${brl(a.p)} pela sua ${TYPES[S.L[a.i].t].n.toLowerCase()} em ${HOODS[S.L[a.i].h].n}. Ela vale ${brl(S.L[a.i].v)} e rende ${brl(income(S.L[a.i]))} hoje.`,
+  o:[['Vender',()=>{S.P[a.o].cash-=a.p;S.P[0].cash+=a.p;S.L[a.i].o=a.o;return`Negócio fechado: ${brl(a.p)} no bolso`}],['Não vendo',()=>'Você recusou a proposta']]}),
+ loan:a=>({h:'Um amigo pede ajuda',p:`Ele quer ${brl(a.p)} para um negócio. Na metade das vezes devolve o dobro. Na outra metade, some.`,
+  o:[['Emprestar',()=>{if(R()<.5){S.P[0].cash+=a.p;return`Deu certo! Você lucrou ${brl(a.p)}`}S.P[0].cash-=a.p;return`O amigo sumiu com ${brl(a.p)}`}],['Hoje não',()=>'Você guardou o dinheiro']]}),
+ fair:a=>({h:'Barraca na feira',p:`Uma banca livre no domingo custa ${brl(a.p)}. O lucro é pequeno, mas certo: 20%. Cansa e gasta 3 de energia.`,
+  o:[['Montar a barraca',()=>{S.P[0].cash+=Math.round(a.p*.2);S.energy=Math.max(0,S.energy-3);return`A feira rendeu ${brl(a.p*.2)} de lucro`}],['Descansar',()=>{S.energy+=2;return'Descansou e ganhou 2 de energia'}]]}),
+ fix:a=>({h:'Cano estourado',p:`O conserto bem feito custa ${brl(a.p*.4)}. O jeitinho é grátis, mas tem 40% de chance de sair por ${brl(a.p)}.`,
+  o:[['Consertar direito',()=>{S.P[0].cash-=Math.round(a.p*.4);return'Conserto feito, sem susto'}],['Dar um jeitinho',()=>{if(R()<.4){S.P[0].cash-=a.p;return`Vazou tudo: prejuízo de ${brl(a.p)}`}return'O jeitinho segurou!'}]]})};
+function nextDay(){
+ pops();
+ for(let o=0;o<5;o++)S.P[o].cash+=daily(o);
+ if(S.P[0].cash<0)S.P[0].cash=0;
+ S.flyer=false;
+ if(S.day>=DAYS){S.over=true;S.on=false;if(ranking()[0].i==0)trophies++;return}
+ S.day++;S.energy=HOMES[S.home].e;
+ for(const o of [1,2,3,4].sort(()=>R()-.5))rivalTurn(o);
+ if(S.ev!=null&&S.day>=S.evEnd){S.ev=null;say('A cidade voltou ao normal')}
+ if(S.ev==null&&S.day>=S.nextEv){S.ev=R()*EVENTS.length|0;S.evEnd=S.day+3;S.nextEv=S.day+5;say(EVENTS[S.ev].t+' (3 dias)')}
+ level();maybeAsk();
+}
+const gigs=()=>{const e=S.ev!=null?EVENTS[S.ev]:{};return[
+ {id:'meal',n:'Entregar marmita',e:1,r:18,t:'Rápido e sempre tem'},
+ {id:'umb',n:'Vender guarda-chuva',e:1,r:e.rain?40:10,t:e.rain?'Está chovendo: aproveite!':'Só vale a pena na chuva'},
+ {id:'stage',n:'Montar palco',e:3,r:e.fest?130:60,t:e.fest?'Tem festa: paga o dobro!':'Paga o dobro em dia de festa'},
+ {id:'fly',n:'Panfletar',e:2,r:0,t:S.flyer?'Panfletos na rua: +30% hoje':'Seus negócios rendem +30% hoje'}]};
+
+// ---------- Desenho isométrico ----------
+const pt=(x,y,z=0)=>[(x-y)*50,(x+y)*25-z];
+const poly=(a,f,x='')=>`<polygon points="${a.map(p=>p.map(v=>+v.toFixed(1)).join()).join(' ')}" fill="${f}" ${x}/>`;
+const box=(x0,y0,x1,y1,z0,z1,c)=>{const l=[pt(x0,y1,z0),pt(x1,y1,z0),pt(x1,y1,z1),pt(x0,y1,z1)],r=[pt(x1,y0,z0),pt(x1,y1,z0),pt(x1,y1,z1),pt(x1,y0,z1)],t=[pt(x0,y0,z1),pt(x1,y0,z1),pt(x1,y1,z1),pt(x0,y1,z1)];
+ return poly(l,c)+poly(r,c)+poly(r,'#2a1638','opacity=".28"')+poly(t,c)+poly(t,'#fff','opacity=".32"')};
+const SIGN={
+ food:'<path d="M-17 0A17 15 0 0 1 17 0Q0 6-17 0Z" fill="#e8952b" stroke="#a65a12" stroke-width="2"/><path d="M-10-4A11 9 0 0 1 4-10" fill="none" stroke="#ffdf9a" stroke-width="3" stroke-linecap="round"/>',
+ hair:'<rect x="-6" y="-24" width="12" height="24" fill="#fff"/><path d="M-6-18L6-24V-18L-6-12ZM-6-4L6-10V-4L-6 2Z" fill="#d3202f"/><path d="M-6-11L6-17V-12L-6-6Z" fill="#2456b8"/><rect x="-8" y="-28" width="16" height="5" rx="2" fill="#2a1638"/><rect x="-8" y="-1" width="16" height="5" rx="2" fill="#2a1638"/>',
+ wear:'<path d="M-7-24Q0-18 7-24L18-16 12-8 9-11V3H-9V-11L-12-8-18-16Z" fill="#fff" stroke="#8f2f57" stroke-width="2"/><path d="M-9-6H9V-1H-9Z" fill="#d3202f"/>'};
+function shop(x,y,t,lv,c,ini){
+ const a=.14,b=.86,h=[0,36,60,90][lv],X0=x+a,X1=x+b,Y0=y+a,Y1=y+b;let s=poly([pt(X0+.1,Y0-.1),pt(x+1.02,Y0-.1),pt(x+1.02,Y1),pt(X1,Y1)],'#2a1638','opacity=".25"')+box(X0,Y0,X1,Y1,0,h,TYPES[t].w);
+ for(let z=32;z+14<h;z+=19)for(let i=0;i<3;i++){const u=.08+i*.22;
+  s+=poly([pt(X0+u,Y1,z),pt(X0+u+.13,Y1,z),pt(X0+u+.13,Y1,z+11),pt(X0+u,Y1,z+11)],'var(--win)')+poly([pt(X1,Y0+u,z),pt(X1,Y0+u+.13,z),pt(X1,Y0+u+.13,z+11),pt(X1,Y0+u,z+11)],'var(--win)','opacity=".8"')}
+ s+=poly([pt(X0+.08,Y1,2),pt(X0+.42,Y1,2),pt(X0+.42,Y1,16),pt(X0+.08,Y1,16)],'var(--win)')+poly([pt(X0+.5,Y1,0),pt(X0+.65,Y1,0),pt(X0+.65,Y1,16),pt(X0+.5,Y1,16)],'#2a1638')+poly([pt(X1,Y0+.1,2),pt(X1,Y1-.1,2),pt(X1,Y1-.1,16),pt(X1,Y0+.1,16)],'var(--win)','opacity=".85"');
+ for(let i=0;i<6;i++){const u=i*.12,v=u+.12,f=i%2?'#fff':c;
+  s+=poly([pt(X0+u,Y1,26),pt(X0+v,Y1,26),pt(X0+v,Y1+.13,18),pt(X0+u,Y1+.13,18)],f)+poly([pt(X1,Y0+u,26),pt(X1,Y0+v,26),pt(X1+.13,Y0+v,18),pt(X1+.13,Y0+u,18)],f)}
+ const m=pt(x+.55,y+.55,h),f=pt(X0+.06,Y0+.06,h);
+ s+=`<path d="M${f[0]} ${f[1]}v-34" stroke="#2a1638" stroke-width="2.5"/><path d="M${f[0]} ${f[1]-35}h25l-5 9 5 9h-25z" fill="${c}"/><text x="${f[0]+10}" y="${f[1]-21}" fill="#fff" font-size="14" font-weight="800" text-anchor="middle" font-family="Figtree,sans-serif">${esc(ini)}</text>`;
+ return s+`<g transform="translate(${m[0]+4} ${m[1]})">${SIGN[t]}</g>`;
+}
+const tree=(x,y)=>{const[a,b]=pt(x,y);return`<g transform="translate(${a} ${b})"><path d="M0 0V-14" stroke="#6b4030" stroke-width="4"/><circle cx="-6" cy="-19" r="9" fill="#d94f8a"/><circle cx="6" cy="-18" r="8" fill="#c23c78"/><circle cx="0" cy="-26" r="9" fill="#f07fae"/></g>`};
+function lotArt(i){
+ const l=S.L[i],[x,y]=pos(i),a=.05,b=.95;
+ let s=poly([pt(x+a,y+a),pt(x+b,y+a),pt(x+b,y+b),pt(x+a,y+b)],l.o<0?'var(--dirt)':'var(--ground)','class="pad"');
+ if(l.o>=0)return s+shop(x,y,l.t,l.lv,who(l.o).c,l.o?who(l.o).n.replace('Dona ','').replace('Seu ','')[0]:'★');
+ const[c,d]=pt(x+.5,y+.5);
+ return s+`<g transform="translate(${c} ${d})"><path d="M-12 4v-22M12 4v-22" stroke="#6b4030" stroke-width="3"/><rect x="-24" y="-30" width="48" height="20" rx="3" fill="#fff"/><text y="-15" font-size="14" font-weight="800" text-anchor="middle" fill="#2a1638" font-family="Figtree,sans-serif">Vende</text></g>`;
+}
+const pos=i=>{const h=HOODS[i>>2];return[h.x+(i&1),h.y+((i&3)>>1)]};
+function scene(){
+ let far='',mid='';
+ for(let i=0,x=-1300;x<1300;i++){const w=26+(i*37%30),h=60+(i*53%85);far+=`<rect x="${x}" y="${62-h}" width="${w}" height="${h+10}"/>`;x+=w+3}
+ for(let i=0,x=-1300;x<1300;i++){const w=34+(i*29%34),h=25+(i*41%50);if(x<-292||x>250)mid+=`<rect x="${x}" y="${72-h}" width="${w}" height="${h+6}"/>`;x+=w+9}
+ const slab=q=>{const{x,y}=HOODS[q];return box(x-.12,y-.12,x+2.12,y+2.12,-7,0,'#d8c6c4')+poly([pt(x-.12,y-.12),pt(x+2.12,y-.12),pt(x+2.12,y+2.12),pt(x-.12,y+2.12)],'url(#calc)')};
+ const lots=q=>[0,1,2,3].map(k=>`<g class="lot" id="lot${q*4+k}" data-i="${q*4+k}" role="button" tabindex="0"></g>`).join('');
+ const car=(c,y,d,b,rev)=>{const A=pt(-.4,y),B=pt(5.4,y),[p,q]=rev?[B,A]:[A,B];return`<g class="car"><g transform="translate(${-pt(.2,.1)[0]} ${-pt(.2,.1)[1]})">${box(0,0,.42,.2,2,10,c)+box(.09,.02,.32,.18,10,16,'#f7e6e0')}</g><animateMotion dur="${d}s" begin="${b}s" repeatCount="indefinite" path="M${p}L${q}"/></g>`};
+ const road=[pt(-.5,-.5),pt(5.5,-.5),pt(5.5,5.5),pt(-.5,5.5)];
+ let dash='';for(let i=0;i<9;i++){const u=-.2+i*.62;dash+=poly([pt(u,2.47),pt(u+.3,2.47),pt(u+.3,2.53),pt(u,2.53)],'#fff','opacity=".75"')+poly([pt(2.47,u),pt(2.53,u),pt(2.53,u+.3),pt(2.47,u+.3)],'#fff','opacity=".75"')}
+ $('svg').innerHTML=`<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient>
+ <pattern id="calc" width=".5" height=".5" patternUnits="userSpaceOnUse" patternTransform="matrix(50 25 -50 25 0 0)"><rect width=".5" height=".5" fill="#f4ebe8"/><path d="M0 0H.25V.12H.12V.25H0ZM.25 .25H.5V.5H.38V.37H.25Z" fill="#4a3a55"/></pattern></defs>
+ <rect x="-1500" y="-700" width="3000" height="540" fill="var(--sky1)"/><rect x="-1500" y="-165" width="3000" height="235" fill="url(#sky)"/>
+ <circle cx="150" cy="-95" r="34" fill="light-dark(#fff4d6,#ffe9f2)"/>
+ <g fill="var(--far)">${far}</g><g fill="var(--mid)">${mid}
+ <path d="M-120 72V-40h10v-22h9v-18h8v-20h3v20h8v18h9v22h10V72Z"/>
+ <path d="M-262 72V-8Q-215-34-190-10T-138-8V72Z"/></g>
+ <g stroke="var(--far)" stroke-width="3">${[8,22,36,50].map(y=>`<path fill="none" d="M-262 ${y}Q-215 ${y-26}-190 ${y-2}T-138 ${y}"/>`).join('')}</g>
+ <g><path d="M62 72V4M172 72V4" stroke="#d3202f" stroke-width="11"/><path d="M54-22H180V-10H54Z" fill="#d3202f"/><rect x="66" y="-10" width="102" height="34" fill="light-dark(#fbe9dd,#c98aa8)"/><path d="M83-10v34M100-10v34M117-10v34M134-10v34M151-10v34M66 7H168" stroke="light-dark(#8a6a86,#43245f)" stroke-width="2.5"/></g>
+ <rect x="-1500" y="68" width="3000" height="1200" fill="var(--ground)"/>
+ ${poly(road,'var(--road)')}${dash}
+ ${slab(0)}${slab(1)}${tree(.98,-.02)}${lots(0)}${lots(1)}${tree(2.08,1)}
+ ${car('#d3202f',2.28,9,-2)}${car('#f2b632',2.28,9,-6.5)}${car('#fff',2.68,11,-1,1)}${car('#3fa7b5',2.68,11,-7,1)}
+ ${slab(2)}${slab(3)}${lots(2)}${lots(3)}${tree(1,5.1)}${tree(5.1,4)}${tree(2.1,4)}${tree(5.1,1)}
+ ${HOODS.map(h=>`<text class="lab" x="${h.lab[0]}" y="${h.lab[1]}">${h.n}</text>`).join('')}<g id="pops"></g>`;
+}
+function pops(){$('pops').innerHTML=S.L.map((l,i)=>{if(l.o)return'';const[x,y]=pos(i),p=pt(x+.5,y+.5,[0,75,98,128][l.lv]);return`<text class="pop" x="${p[0]}" y="${p[1]}">+${income(l)}</text>`}).join('')}
+
+// ---------- Interface ----------
+const TABS={work:'Trabalho',lot:'Lote',home:'Casa',rank:'Ranking'};
+const mini=(t,lv=1,o=0)=>`<svg viewBox="-52 -${[0,72,96,126][lv]} 104 ${[0,128,152,182][lv]}" aria-hidden="true">${shop(0,0,t,lv,who(o).c,o?'':'★')}</svg>`;
+const btn=(act,txt,ok,go=1)=>`<button data-a="${act}" class="${go?'go':''}" ${ok?'':'disabled'}>${txt}</button>`;
+const PANEL={
+ work:()=>`<h2>O que fazer hoje?</h2>`+gigs().map(g=>`<div class="row"><div><b>${g.n}</b><span class="s">${g.t}. Gasta ${g.e} de energia.</span></div>${btn('gig:'+g.id,g.r?'+ '+brl(g.r):'Panfletar',S.energy>=g.e&&(g.r||(!S.flyer&&count(0))))}</div>`).join('')+(S.energy?'':'<p class="s">Energia zerada. Ela volta no próximo dia.</p>'),
+ lot:()=>{
+  if(sel==null)return'<h2>Escolha um lote</h2><p>Toque em um terreno ou negócio no mapa.</p>';
+  const l=S.L[sel],h=HOODS[l.h],me=S.P[0].cash;
+  if(l.o<0)return`<h2>Terreno em ${h.n}</h2><p class="s">O preço já inclui o terreno. Cada concorrente do mesmo tipo no bairro corta 40% do lucro.</p>`+Object.keys(TYPES).map(t=>`<div class="row">${mini(t)}<div><b>${TYPES[t].n}</b><span class="s">Rende ${brl(income(l,t,1,0))} por dia</span></div>${btn('buy:'+t,brl(buyCost(l,t)),me>=buyCost(l,t))}</div>`).join('');
+  const head=`<h2>${TYPES[l.t].n} em ${h.n}</h2><div class="row">${mini(l.t,l.lv,l.o)}<div><b>${l.o?'De '+who(l.o).n:'É sua'}</b><span class="s">Nível ${l.lv} de 3. Rende ${brl(income(l))} por dia e vale ${brl(l.v)}.${boss(l.o,l.h)?' Inclui +25% por dominar o bairro.':''}</span></div></div>`;
+  if(l.o)return head+`<div class="row"><div><b>Comprar do rival</b><span class="s">Custa 70% acima do valor</span></div>${btn('take',brl(takeCost(l)),me>=takeCost(l))}</div>`;
+  return head+(l.lv<3?`<div class="row"><div><b>Ampliar</b><span class="s">Passa a render ${brl(income(l,l.t,l.lv+1))} por dia</span></div>${btn('up',brl(upCost(l)),me>=upCost(l))}</div>`:'')+`<div class="row"><div><b>Vender</b><span class="s">Você recebe 80% do valor</span></div>${btn('sell','+ '+brl(l.v*.8),1,0)}</div>`;
+ },
+ home:()=>`<h2>Onde você mora</h2><p class="s">Casa melhor dá mais energia para trabalhar e conta no patrimônio.</p>`+HOMES.map((h,i)=>`<div class="row ${i==S.home?'me':''}"><div><b>${h.n}</b><span class="s">${h.t}</span></div>${i==S.home?'<b>Sua casa</b>':i>S.home?btn('home:'+i,brl(h.c-HOMES[S.home].c),S.P[0].cash>=h.c-HOMES[S.home].c):''}</div>`).join(''),
+ rank:()=>{const r=ranking(),m=Math.max(1,r[0].w);return`<h2>Os mais ricos de São Paulo</h2>`+r.map((k,p)=>`<div class="row ${k.i?'':'me'}"><span class="dot" style="background:${who(k.i).c}">${p+1}</span><div><b>${esc(who(k.i).n)}</b><span class="s">${brl(k.w)}, ${count(k.i)} ${count(k.i)==1?'negócio':'negócios'}</span><div class="meter"><i style="width:${k.w/m*100}%;background:${who(k.i).c}"></i></div></div></div>`).join('')+`<p class="s">Patrimônio é dinheiro, negócios e casa somados. Os rivais são simulados.${trophies?` Temporadas vencidas: ${trophies}.`:''}</p>`}
+};
+const sig=[];let html='';
+function draw(){
+ $('cash').textContent=brl(S.P[0].cash);const d=daily(0);$('inc').textContent=(d<0?'':'+')+brl(d)+' por dia';
+ $('en').textContent=S.energy;$('day').textContent=`Dia ${S.day}/${DAYS}`;$('lvl').textContent=LEVELS[S.lvl];
+ $('pause').textContent=S.paused?'▶\uFE0E':'❚❚';$('speed').textContent=S.speed+'x';$('news').textContent=S.news;
+ S.L.forEach((l,i)=>{const k=[l.o,l.t,l.lv].join(),g=$('lot'+i);if(sig[i]!==k){sig[i]=k;g.innerHTML=lotArt(i)}
+  g.classList.toggle('on',sel===i);g.setAttribute('aria-label',`${HOODS[l.h].n}, lote ${i%4+1}: ${l.o<0?'à venda':TYPES[l.t].n+' de '+who(l.o).n}`)});
+ $('tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==tab));
+ const h=PANEL[tab]();if(h!==html){const f=document.activeElement?.dataset?.a;$('panel').innerHTML=html=h;if(f)$('panel').querySelector(`[data-a="${f}"]`)?.focus({preventScroll:true})}
+ modal();save();
+}
+let shown='';
+function modal(){
+ const D=$('dlg'),k=S.over?'end':!S.on?'intro':S.ask?'ask'+S.day:'';
+ if(k===shown)return;shown=k;if(!k){D.close();return}
+ if(k=='intro')D.innerHTML=`<h2>Dono da cidade</h2><p>Você chega a São Paulo com R$ 100. Em 30 dias, tente virar a pessoa mais rica da cidade.</p><ol><li>Faça bicos para juntar dinheiro.</li><li>Compre um lote e abra um negócio.</li><li>Domine 3 lotes de um bairro para ganhar +25%.</li></ol><form><label for="nome">Seu nome<input id="nome" maxlength="16" autocomplete="off" value="${esc(S.name)}"></label><div class="acts"><button class="go">Começar do zero</button></div></form><p class="s" style="margin:12px 0 0">Uma temporada leva uns 5 minutos. O dinheiro é fictício.</p>`;
+ else if(k=='end'){const r=ranking(),p=r.findIndex(x=>!x.i)+1;D.innerHTML=`<h2>${p==1?'São Paulo é sua!':`Você terminou em ${p}º`}</h2><p>${p==1?'Ninguém na cidade tem mais que você.':`${who(r[0].i).n} venceu com ${brl(r[0].w)}. Faltaram ${brl(r[0].w-worth(0))}.`}</p><p>Você saiu de R$ 100 e chegou a <b>${brl(worth(0))}</b>, com ${count(0)} ${count(0)==1?'negócio':'negócios'}.</p><div class="acts"><button class="go" data-a="new">Jogar nova temporada</button></div>`}
+ else{const a=ASK[S.ask.k](S.ask);D.innerHTML=`<h2>${a.h}</h2><p>${a.p}</p><div class="acts">${a.o.map((o,i)=>`<button data-a="ans:${i}" class="${i?'':'go'}">${o[0]}</button>`).join('')}</div>`}
+ if(!D.open)D.showModal();
+}
+function act(a){
+ const[k,v]=a.split(':'),l=S.L[sel],p=S.P[0];
+ if(k=='gig'){const g=gigs().find(g=>g.id==v);if(S.energy<g.e)return;S.energy-=g.e;p.cash+=g.r;if(!g.r)S.flyer=true;say(g.r?`${g.n}: você ganhou ${brl(g.r)}`:'Panfletos na rua: seus negócios rendem +30% hoje')}
+ if(k=='buy'&&build(l,0,v))say(`Você abriu ${TYPES[v].n.toLowerCase()} em ${HOODS[l.h].n}${boss(0,l.h)?' e agora domina o bairro: +25%!':''}`);
+ if(k=='up'&&upgrade(l))say(`Obra pronta: nível ${l.lv} em ${HOODS[l.h].n}`);
+ if(k=='take'&&p.cash>=takeCost(l)){const c=takeCost(l),o=l.o;p.cash-=c;S.P[o].cash+=c;l.o=0;say(`Você tomou o ponto de ${who(o).n} em ${HOODS[l.h].n}${boss(0,l.h)?' e domina o bairro: +25%!':''}`)}
+ if(k=='sell'){p.cash+=Math.round(l.v*.8);Object.assign(l,{o:-1,t:null,lv:0,v:0});say('Negócio vendido')}
+ if(k=='home'){const c=HOMES[v].c-HOMES[S.home].c;if(p.cash<c)return;p.cash-=c;S.energy+=HOMES[v].e-HOMES[S.home].e;S.home=+v;say(`Casa nova: ${HOMES[v].n}`)}
+ if(k=='ans'){const q=S.ask;S.ask=null;say(ASK[q.k](q).o[v][1]())}
+ if(k=='new'){S=fresh(S.name);S.on=true;sel=null;tab='work';acc=0}
+ level();draw();
+}
+const state=()=>({S,trophies,tab,sel,acc});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state()))}catch{}}
+function start(d){
+ if(!d?.S)try{d=JSON.parse(localStorage.getItem(KEY))}catch{}
+ if(d?.S?.v==1){S=d.S;trophies=d.trophies|0;tab=TABS[d.tab]?d.tab:'work';sel=d.sel??null;acc=+d.acc||0;if(S.on&&S.day>1)S.paused=true}else S=fresh();
+ scene();$('tabs').innerHTML=Object.entries(TABS).map(([k,n])=>`<button role="tab" data-t="${k}">${n}</button>`).join('');draw();
+ let last=performance.now();
+ setInterval(()=>{const n=performance.now(),dt=Math.min(300,n-last);last=n;
+  if(S.on&&!S.paused&&!S.ask&&!document.hidden){acc+=dt*S.speed;if(acc>=DAY_MS){acc=0;nextDay();draw()}}
+  $('bar').firstChild.style.width=acc/DAY_MS*100+'%'},100);
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a],[data-t],.lot');if(!b||b.disabled)return;
+ if(b.dataset.a)act(b.dataset.a);else{if(b.dataset.t)tab=b.dataset.t;else{sel=+b.dataset.i;tab='lot'}draw()}});
+document.addEventListener('keydown',e=>{const g=e.target.closest?.('.lot');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();sel=+g.dataset.i;tab='lot';draw()}});
+$('pause').onclick=()=>{S.paused=!S.paused;draw()};
+$('speed').onclick=()=>{S.speed=S.speed%3+1;draw()};
+$('dlg').addEventListener('cancel',e=>e.preventDefault());
+$('dlg').addEventListener('input',e=>{S.name=e.target.value;save()});
+$('dlg').addEventListener('submit',e=>{e.preventDefault();S.name=$('nome').value.trim();S.on=true;draw()});
+const hot=window.claude?.hot;hot?.snapshot?.(state);
+hot?.ready?hot.ready(start):start(hot?.data);
+window.jogo={RIVALS,get S(){return S},reset(){S=fresh('Teste');S.on=true},nextDay,act,ranking,income,buyCost,upCost,gigs,TYPES,ASK,set sel(v){sel=v}};
+}
+</script></body></html>
